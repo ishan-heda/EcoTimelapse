@@ -4,11 +4,14 @@ from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
 from groq import Groq
 
-# Map variables from environmental configurations
-load_dotenv()
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Instantiating Flask with relative upwards folder paths to block TemplateNotFound asset losses
-app = Flask(__name__, template_folder='../templates')
+# Map variables from environmental configurations
+load_dotenv(dotenv_path=os.path.join(BASE_DIR, '.env'))
+
+# Instantiating Flask with explicit root-relative paths to block TemplateNotFound asset losses
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'))
+application = app
 
 # Establish clean Groq validation initialization layers
 groq_api_key = os.environ.get("GROQ_API_KEY")

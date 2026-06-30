@@ -1,0 +1,34 @@
+# Security: Never leak private environment keys
+.env
+.env.local
+.env.*.local
+
+# Python: Ignore compiled bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# Environments: Ignore local virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Build and tool output
+build/
+dist/
+node_modules/
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Vercel and local project state
+.vercel/
+
