@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTimelapse AI - Context-Aware Global Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        earthDarkBg: '#090d07', 
+                        earthLightBg: '#f4f7f2', 
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .leaflet-container { background: #090d07 !important; }
+        .leaflet-bar a { background-color: #121a0e !important; color: #a3a3a3 !important; border-color: #23331b !important; }
+        html:not(.dark) .leaflet-container { background: #f4f7f2 !important; }
+        html:not(.dark) .leaflet-bar a { background-color: #ffffff !important; color: #3b4d32 !important; border-color: #d1d5db !important; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* FOOLPROOF EARTHY GRADIENT BACKGROUND OVERRIDE */
+        html, body {
+            background-color: #f4f7f2 !important;
+        }
+        body {
+            background: radial-gradient(circle at 50% 20%, #fafcf9 0%, #edf2ea 60%, #dae3d5 100%) !important;
+            background-attachment: fixed !important;
+        }
+        
+        /* Dark Mode: Premium Deep Earthy Organic Forest Moss Moss Greens */
+        html.dark, html.dark body {
+            background-color: #090d07 !important;
+        }
+        html.dark body {
+            background: radial-gradient(circle at 50% 20%, #152210 0%, #0c140a 50%, #060a05 100%) !important;
+            background-attachment: fixed !important;
+        }
+    </style>
+</head>
+<body class="text-stone-900 dark:text-stone-100 min-h-screen font-sans selection:bg-emerald-500 selection:text-stone-950 transition-colors duration-300">
+
+    <header class="border-b-2 border-emerald-600/30 bg-white/95 dark:border-emerald-500/40 dark:bg-[#070b05]/95 backdrop-blur-md sticky top-0 z-[1000] p-4 shadow-xl shadow-stone-950/10 dark:shadow-black/40 transition-all duration-300">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('homeView')">
+                <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-amber-500 flex items-center justify-center text-white font-black shadow-lg shadow-emerald-700/20">
+                    🌍
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-emerald-200 to-amber-400 bg-clip-text text-transparent hover:opacity-80 transition-opacity">
+                        EcoTimelapse AI
+                    </h1>
+                    <p class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold tracking-wide">Context-Validated Planetary Risk Simulator</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div id="navControls" class="hidden sm:flex items-center gap-2 mr-4 border-r border-stone-300 dark:border-emerald-900/60 pr-4">
+                    <button onclick="switchView('visualizationView')" class="px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-emerald-300 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors">Telemetry</button>
+                    <button onclick="switchView('predictionView')" class="px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-emerald-300 hover:text-amber-500 dark:hover:text-amber-400 transition-colors">Planner</button>
+                </div>
+
+                <button id="btnSettingsToggle" type="button" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-[#141f10] dark:hover:bg-[#1c2c16] border border-stone-300 dark:border-emerald-800/60 rounded-xl text-xs font-semibold text-stone-700 dark:text-emerald-300 transition-all cursor-pointer shadow-sm flex items-center gap-1.5" title="System Settings">
+                    <span>⚙️</span> <span class="hidden sm:inline">Settings</span>
+                </button>
+
+                <div id="sensorMarquee" class="text-[10px] font-mono bg-stone-100 dark:bg-[#141f10] border border-stone-200 dark:border-emerald-800/60 rounded px-2.5 py-1 text-stone-600 dark:text-emerald-400 hidden sm:block transition-colors duration-300">
+                    ⚡ STATUS: ENGINE_READY
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-6">
+        
+        <div id="homeView" class="flex flex-col items-center justify-center min-h-[70vh] space-y-12 fade-in">
+            <div class="text-center max-w-3xl space-y-4">
+                <div class="inline-block px-4 py-1.5 bg-emerald-600/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-400 rounded-full text-xs font-bold tracking-widest uppercase mb-4 shadow-inner">
+                    Engine Version 4.2 // Earthy Balance
+                </div>
+                <h2 class="text-4xl md:text-6xl font-black text-stone-900 dark:text-white tracking-tight">
+                    Planetary Architecture <br/> <span class="bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent">Simulated.</span>
+                </h2>
+                <p class="text-stone-700 dark:text-emerald-200/80 text-lg max-w-2xl mx-auto leading-relaxed">
+                    Deploy hyper-localized environmental forecasts, analyze ecological thresholds, and generate actionable structural roadmaps for a rapidly shifting biosphere.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl">
+                <button onclick="switchView('visualizationView')" class="group text-left bg-white/50 dark:bg-[#0d140a]/40 backdrop-blur-md border border-stone-300 dark:border-emerald-950 rounded-3xl p-8 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-900/10 transition-all duration-300">
+                    <div class="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform">🗺️</div>
+                    <h3 class="text-2xl font-bold text-stone-900 dark:text-white mb-2">Global Telemetry</h3>
+                    <p class="text-sm text-stone-600 dark:text-emerald-300/70">Map precise regional vulnerabilities, manipulate chronological sliders, and track compounding environmental shifts automatically.</p>
+                </button>
+
+                <button onclick="switchView('predictionView')" class="group text-left bg-white/50 dark:bg-[#0d140a]/40 backdrop-blur-md border border-stone-300 dark:border-emerald-950 rounded-3xl p-8 hover:border-amber-500/50 dark:hover:border-amber-500/50 hover:shadow-2xl hover:shadow-amber-900/10 transition-all duration-300">
+                    <div class="h-12 w-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform">💡</div>
+                    <h3 class="text-2xl font-bold text-stone-900 dark:text-white mb-2">Strategic Planner</h3>
+                    <p class="text-sm text-stone-600 dark:text-emerald-300/70">Query the AI mitigation architect for international blueprint metrics, structural goals, and live weather receptor baselines.</p>
+                </button>
+            </div>
+        </div>
+
+        <div id="visualizationView" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 fade-in" data-html2pdf-ignore="false">
+            <div class="space-y-6 lg:col-span-1" data-html2pdf-ignore="true">
+                <div id="onboardingTip" class="hidden bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-2xl p-4 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed relative shadow-sm">
+                    <button type="button" id="btnDismissOnboarding" title="Dismiss" class="absolute top-2 right-2 text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-100 text-xs font-bold cursor-pointer px-1">✕</button>
+                    <p class="font-bold uppercase tracking-wider text-[10px] mb-1.5">👋 Quick Orientation</p>
+                    <p>Pick a <span class="font-semibold">location</span>, <span class="font-semibold">indicator</span>, <span class="font-semibold">year</span>, and <span class="font-semibold">policy path</span> on the left — the map, HUD metrics, and chart on the right update automatically. Hit ▶️ to play the timeline forward, or use 🔗 Copy Link to share this exact scenario.</p>
+                </div>
+                <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-5 shadow-xl dark:shadow-2xl ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                    <h2 class="text-md font-bold text-emerald-600 dark:text-emerald-400 mb-4 flex items-center justify-between gap-2 tracking-wide uppercase">
+                        <span class="flex items-center gap-2"><span class="p-1 bg-emerald-500/10 rounded-lg text-sm">📡</span> Configuration Core</span>
+                        <button type="button" id="btnCopyLink" title="Copy a shareable link to this exact scenario" class="text-[10px] font-bold normal-case tracking-normal bg-stone-100 hover:bg-stone-200 dark:bg-[#141f10] dark:hover:bg-[#1c2c16] border border-stone-300 dark:border-emerald-800/60 text-stone-600 dark:text-emerald-300 px-2 py-1 rounded-lg transition-all cursor-pointer">🔗 Copy Link</button>
+                    </h2>
+                    <form id="timelapseForm" class="space-y-5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-stone-500 dark:text-emerald-400/80 uppercase tracking-wider mb-1.5">Target Location Search</label>
+                            <input type="text" id="locationInput" value="Sahara Desert" placeholder="Enter city, country, or biome... (Press Enter)" class="w-full bg-stone-50 border border-stone-300 dark:bg-[#121c0e] dark:border-emerald-900/60 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500 text-stone-900 dark:text-white font-medium transition-colors duration-300" required />
+                            
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                <button type="button" onclick="setHotspot('Greenland')" class="text-[9px] bg-stone-100 hover:bg-stone-200 dark:bg-[#192714] dark:hover:bg-[#22351b] text-stone-600 dark:text-emerald-300 px-2 py-1 rounded border border-stone-300 dark:border-emerald-800/40 transition-all cursor-pointer">Glacier Zone</button>
+                                <button type="button" onclick="setHotspot('Sahara Desert')" class="text-[9px] bg-stone-100 hover:bg-stone-200 dark:bg-[#192714] dark:hover:bg-[#22351b] text-stone-600 dark:text-emerald-300 px-2 py-1 rounded border border-stone-300 dark:border-emerald-800/40 transition-all cursor-pointer">Arid Zone</button>
+                                <button type="button" onclick="setHotspot('Amazon Basin')" class="text-[9px] bg-stone-100 hover:bg-stone-200 dark:bg-[#192714] dark:hover:bg-[#22351b] text-stone-600 dark:text-emerald-300 px-2 py-1 rounded border border-stone-300 dark:border-emerald-800/40 transition-all cursor-pointer">Forest Zone</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-stone-500 dark:text-emerald-400/80 uppercase tracking-wider mb-1.5">Simulation Indicator Parameter</label>
+                            <select id="featureSelect" name="feature" class="w-full bg-stone-50 border border-stone-300 dark:bg-[#121c0e] dark:border-emerald-900/60 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500 text-stone-900 dark:text-white transition-colors duration-300">
+                                <option value="glaciers">Glaciers & Ice Cover Sheets</option>
+                                <option value="forests">Forest Canopy & Native Vegetation</option>
+                                <option value="ocean_levels">Ocean Basins & Coastal Flow Lines</option>
+                                <option value="wildfires">Wildfire Threat & Fuel Load Burn Vectors</option>
+                                <option value="desertification">Desertification & Arid Soil Expansion</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="col-span-2 sm:col-span-1">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="block text-[11px] font-semibold text-stone-500 dark:text-emerald-400/80 uppercase tracking-wider">Simulation Year</label>
+                                    <span id="yearDisplay" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/20">2040</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btnPlayTimelapse" title="Play timelapse from 2026 to 2100" class="shrink-0 h-7 w-7 flex items-center justify-center rounded-lg bg-emerald-600/10 hover:bg-emerald-600/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs transition-all cursor-pointer">▶️</button>
+                                    <input type="range" id="dateSelect" name="date" min="2026" max="2100" value="2040" class="w-full h-2 bg-stone-200 dark:bg-emerald-950 rounded-lg appearance-none cursor-pointer accent-emerald-500 transition-colors duration-300" oninput="document.getElementById('yearDisplay').innerText = this.value" />
+                                </div>
+                                <div class="flex justify-between text-[9px] text-stone-400 dark:text-emerald-600/80 font-mono mt-1">
+                                    <span>2026</span>
+                                    <span>2100</span>
+                                </div>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-[11px] font-semibold text-stone-500 dark:text-emerald-400/80 uppercase tracking-wider mb-1.5">Policy Path</label>
+                                <select id="pathwaySelect" name="pathway" class="w-full bg-stone-50 border border-stone-300 dark:bg-[#121c0e] dark:border-emerald-900/60 rounded-xl p-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-900 dark:text-white transition-colors duration-300">
+                                    <option value="business_as_usual">B.A.U.</option>
+                                    <option value="aggressive_mitigation">Paris Accord</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-stone-400 dark:text-emerald-500/60 italic mt-2">Adjusting any parameter automatically synchronizes the map telemetry.</p>
+                    </form>
+                </div>
+
+                <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-5 shadow-xl dark:shadow-2xl relative ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                    <div class="border-b border-stone-200 dark:border-emerald-900/50 pb-3 mb-4 flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-stone-700 dark:text-emerald-300 flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-glow animate-ping"></span>
+                            AI Prediction Synthesizer
+                        </h3>
+                        <button id="btnDownloadPDF" class="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-amber-500 text-white font-bold rounded-lg text-xs transition-all shadow-md cursor-pointer" data-html2pdf-ignore="true">
+                            📥 Export PDF
+                        </button>
+                    </div>
+                    <div id="vizOutputContent" class="text-sm text-stone-700 dark:text-emerald-200/90 leading-relaxed min-h-[110px] whitespace-pre-wrap font-sans">
+                        Modify parameters in the configuration core to systematically isolate the ecosystem and trigger AI analysis.
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6" id="dashboardPrintArea">
+                <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-5 shadow-xl dark:shadow-2xl relative overflow-hidden ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-emerald-400/80 flex items-center gap-2">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-glow animate-pulse"></span>
+                            Planetary Visual Telemetry Grid Array
+                        </h3>
+                        <div id="animationBadge" class="hidden px-2.5 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 rounded text-[9px] font-mono font-bold animate-pulse tracking-wide uppercase">
+                            Running Verification Check Loops...
+                        </div>
+                    </div>
+
+                    <div class="w-full aspect-[16/9] bg-stone-100 dark:bg-[#090d07] rounded-xl border border-stone-300 dark:border-emerald-900/60 overflow-hidden shadow-inner relative z-10 transition-colors duration-300">
+                        <div id="map" class="w-full h-full"></div>
+                        
+                        <div id="mismatchBanner" class="hidden absolute top-4 left-4 right-4 bg-amber-500/90 text-stone-950 p-3 rounded-xl text-xs font-bold z-[1001] shadow-2xl flex items-center gap-2">
+                            <span>⚠️</span> <span id="mismatchText">Biophysical parameter mismatch detected. Redrawing indicators...</span>
+                        </div>
+                        
+                        <div class="absolute bottom-4 left-4 bg-white/95 dark:bg-[#090d07]/95 backdrop-blur border border-stone-200 dark:border-emerald-900 p-3 rounded-xl text-[10px] font-mono space-y-1 shadow-2xl min-w-[180px] ring-1 ring-black/5 dark:ring-white/10 z-[1000] text-stone-800 dark:text-emerald-100 transition-colors duration-300">
+                            <div class="text-stone-400 dark:text-emerald-500 pb-1 mb-1 font-bold tracking-wider border-b border-stone-200 dark:border-emerald-900">HUD RUN MATRIX</div>
+                            <div><span class="text-stone-500 dark:text-emerald-400">Target Core:</span> <span id="lblLocation" class="text-stone-900 dark:text-white font-bold">Sahara Desert</span></div>
+                            <div><span class="text-stone-500 dark:text-emerald-400">Target Feature:</span> <span id="lblFeature" class="text-emerald-600 dark:text-emerald-400 font-bold">GLACIERS</span></div>
+                            <div><span class="text-stone-500 dark:text-emerald-400">Timeline Bound:</span> <span id="lblDate" class="text-amber-600 dark:text-amber-500 font-bold">2026</span></div>
+                            <div><span class="text-stone-500 dark:text-emerald-400">Scenario Path:</span> <span id="lblPathway" class="text-emerald-700 dark:text-emerald-400 font-bold">BAU_SYSTEM</span></div>
+                        </div>
+
+                        <div id="mapLegend" class="absolute bottom-4 right-4 bg-white/95 dark:bg-[#090d07]/95 backdrop-blur border border-stone-200 dark:border-emerald-900 p-3 rounded-xl text-[9px] font-mono shadow-2xl ring-1 ring-black/5 dark:ring-white/10 z-[1000] text-stone-700 dark:text-emerald-200 transition-colors duration-300">
+                            <div class="text-stone-400 dark:text-emerald-500 pb-1 mb-1.5 font-bold tracking-wider border-b border-stone-200 dark:border-emerald-900">OVERLAY KEY</div>
+                            <div class="grid grid-cols-1 gap-1">
+                                <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:#67e8f9;"></span>Glaciers</div>
+                                <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:#10b981;"></span>Forests</div>
+                                <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:#3b82f6;"></span>Ocean Levels</div>
+                                <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:#f97316;"></span>Wildfires</div>
+                                <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:#eab308;"></span>Desertification</div>
+                            </div>
+                            <div class="text-stone-400 dark:text-emerald-500/80 mt-1.5 pt-1.5 border-t border-stone-200 dark:border-emerald-900">Opacity = Severity</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-white/90 dark:bg-[#0d140a]/90 border border-stone-200 dark:border-emerald-950 rounded-xl p-3 text-center shadow-sm transition-colors duration-300">
+                        <div class="text-[10px] font-bold tracking-widest text-stone-400 dark:text-emerald-500/80 uppercase mb-1">Local Threat Shift</div>
+                        <div id="metricImpact" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">0.0%</div>
+                    </div>
+                    <div class="bg-white/90 dark:bg-[#0d140a]/90 border border-stone-200 dark:border-emerald-950 rounded-xl p-3 text-center shadow-sm transition-colors duration-300">
+                        <div class="text-[10px] font-bold tracking-widest text-stone-400 dark:text-emerald-500/80 uppercase mb-1">Planetary Variance</div>
+                        <div id="metricSea" class="text-xl font-extrabold text-amber-600 dark:text-amber-500 font-mono">0.00m</div>
+                    </div>
+                    <div class="bg-white/90 dark:bg-[#0d140a]/90 border border-stone-200 dark:border-emerald-950 rounded-xl p-3 text-center shadow-sm transition-colors duration-300">
+                        <div class="text-[10px] font-bold tracking-widest text-stone-400 dark:text-emerald-500/80 uppercase mb-1">Carbon Threshold</div>
+                        <div id="metricCarbon" class="text-xl font-extrabold text-stone-600 dark:text-stone-400 font-mono">420 ppm</div>
+                    </div>
+                    <div class="bg-white/90 dark:bg-[#0d140a]/90 border border-stone-200 dark:border-emerald-950 rounded-xl p-3 text-center shadow-sm transition-colors duration-300">
+                        <div class="text-[10px] font-bold tracking-widest text-stone-400 dark:text-emerald-500/80 uppercase mb-1">Ecosystem Index</div>
+                        <div id="metricEco" class="text-xl font-extrabold text-purple-600 dark:text-purple-400 font-mono">1.00</div>
+                    </div>
+                </div>
+                <p class="text-[10px] text-stone-400 dark:text-emerald-500/60 italic -mt-2">📊 Modeled estimates for illustrative purposes — not live measurement data.</p>
+
+                <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-5 shadow-xl dark:shadow-2xl ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-emerald-400/80 mb-3">
+                        Planetary Sustainability Timeline Forecast
+                    </h3>
+                    <div class="w-full h-[180px]">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="predictionView" class="hidden max-w-4xl mx-auto space-y-6 fade-in">
+            <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-6 shadow-xl dark:shadow-2xl ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                <h2 class="text-xl font-bold text-amber-600 dark:text-amber-500 mb-4 flex items-center gap-2 tracking-wide uppercase">
+                    <span class="p-1.5 bg-amber-500/10 rounded-lg text-lg">💡</span> Strategic Policy Planner
+                </h2>
+                <form id="advisorForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-stone-500 dark:text-emerald-400/80 uppercase tracking-wider mb-2">Threat Mitigation Target</label>
+                        <select id="crisisSelect" name="crisis" class="w-full bg-stone-50 border border-stone-300 dark:bg-[#121c0e] dark:border-emerald-900/60 rounded-xl p-4 text-md focus:outline-none focus:border-amber-500 text-stone-900 dark:text-white transition-colors duration-300">
+                            <option value="deforestation">Deforestation & Habitat Breakdown</option>
+                            <option value="ice_melt">Cryosphere Glacial Recession</option>
+                            <option value="desertification">Aridity Expansion & Topsoil Degradation</option>
+                            <option value="extreme_weather">Grid Hardening & Extreme Storm Patterns</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="btnAdvise" class="w-full bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-700 hover:to-amber-700 text-white font-semibold py-4 px-4 rounded-xl text-md transition-all shadow-lg active:scale-[0.97] cursor-pointer">
+                        Query Planetary Recovery Blueprint
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-6 shadow-xl dark:shadow-2xl ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-stone-700 dark:text-emerald-300 flex items-center gap-2 mb-4">
+                    <span class="h-2 w-2 rounded-full bg-amber-400 shadow-glow"></span>
+                    Architect Response
+                </h3>
+                <div id="predOutputContent" class="text-md text-stone-700 dark:text-emerald-100 leading-relaxed min-h-[150px] whitespace-pre-wrap font-sans bg-stone-50 dark:bg-[#121c0e]/50 p-4 rounded-xl border border-stone-200 dark:border-emerald-900/60">
+                    Select a mitigation target and query the blueprint matrix above.
+                </div>
+            </div>
+
+            <div class="bg-white/90 dark:bg-[#0d140a]/90 backdrop-blur-md border border-stone-200 dark:border-emerald-950 rounded-2xl p-6 shadow-xl dark:shadow-2xl ring-1 ring-black/5 dark:ring-white/5 transition-colors duration-300">
+                <h2 class="text-md font-bold text-emerald-600 dark:text-emerald-500 mb-4 flex items-center gap-2 tracking-wide uppercase">
+                    <span class="p-1 bg-emerald-500/10 rounded-lg text-sm">📡</span> Receptor Baseline Sync
+                </h2>
+                <button id="btnFetchLive" type="button" class="w-full bg-stone-100 dark:bg-[#121c0e] border border-stone-300 dark:border-emerald-900/60 hover:bg-stone-200 dark:hover:bg-emerald-900 text-stone-800 dark:text-emerald-200 py-3 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer">
+                    Sync Live Weather Receptor from Map Coordinates
+                </button>
+                <div id="liveDataDisplay" class="hidden mt-4 p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl text-sm text-emerald-800 dark:text-emerald-300 font-mono space-y-2 shadow-inner">
+                    <div class="flex justify-between border-b border-emerald-500/20 pb-2"><span class="text-stone-500">Latitude Coordinate:</span> <span id="liveLat">0.00</span></div>
+                    <div class="flex justify-between border-b border-emerald-500/20 pb-2"><span class="text-stone-500">Longitude Coordinate:</span> <span id="liveLon">0.00</span></div>
+                    <div class="flex justify-between border-b border-emerald-500/20 pb-2"><span class="text-stone-500">Target Temp Vector:</span> <span class="font-bold text-emerald-600 dark:text-emerald-400"><span id="liveTemp">--</span>°C</span></div>
+                    <div class="flex justify-between border-b border-emerald-500/20 pb-2"><span class="text-stone-500">Wind Vector:</span> <span class="font-bold text-emerald-600 dark:text-emerald-400"><span id="liveWind">--</span> km/h</span></div>
+                    <div class="flex justify-between pt-1"><span class="text-stone-500">Sky Condition:</span> <span id="liveCondition" class="font-bold text-emerald-600 dark:text-emerald-400">--</span></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="settingsModal" class="hidden fixed inset-0 z-[3000] flex items-center justify-center bg-stone-900/60 dark:bg-black/80 backdrop-blur-sm transition-opacity" data-html2pdf-ignore="true">
+        <div class="bg-white dark:bg-[#0d140a] border border-stone-200 dark:border-emerald-900 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden fade-in relative ring-1 ring-black/5 dark:ring-white/10 m-4">
+            <div class="p-4 border-b border-stone-200 dark:border-emerald-900/60 flex justify-between items-center bg-stone-50 dark:bg-[#121c0e]">
+                <h3 class="text-sm font-bold text-stone-800 dark:text-emerald-200 flex items-center gap-2 uppercase tracking-wider">
+                    <span class="text-lg">⚙️</span> Preferences Dashboard
+                </h3>
+                <button id="btnSettingsClose" class="text-stone-400 hover:text-stone-600 dark:hover:text-white transition-colors cursor-pointer p-1">✕</button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div class="flex items-center justify-between bg-stone-50 dark:bg-[#121c0e]/40 p-4 border border-stone-200 dark:border-emerald-900 rounded-xl">
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-500 dark:text-emerald-400 uppercase tracking-wider">Interface Theme</label>
+                        <span id="settingsThemeText" class="text-xs text-stone-600 dark:text-emerald-300 font-medium">Mineral Obsidian</span>
+                    </div>
+                    <button id="switchTrack" type="button" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-stone-300 dark:bg-emerald-600 transition-colors duration-200 ease-in-out focus:outline-none" aria-checked="true">
+                        <span id="switchThumb" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5 flex items-center justify-center text-[10px]">
+                            🌙
+                        </span>
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-500 dark:text-emerald-400 uppercase tracking-wider mb-3">Global Font Matrix Scale</label>
+                    <div class="flex gap-2">
+                        <button onclick="changeFontSize('14px', this)" class="font-btn flex-1 px-2 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-[#121c0e] dark:hover:bg-emerald-950 border border-transparent rounded-xl text-xs font-bold text-stone-600 dark:text-emerald-400 transition-all cursor-pointer">Small</button>
+                        <button onclick="changeFontSize('16px', this)" class="font-btn flex-1 px-2 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-[#121c0e] dark:hover:bg-emerald-950 border border-emerald-600 rounded-xl text-sm font-bold text-emerald-600 dark:text-emerald-400 transition-all cursor-pointer">Normal</button>
+                        <button onclick="changeFontSize('18px', this)" class="font-btn flex-1 px-2 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-[#121c0e] dark:hover:bg-emerald-950 border border-transparent rounded-xl text-base font-bold text-stone-600 dark:text-emerald-400 transition-all cursor-pointer">Large</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chatbotWidget" class="fixed bottom-6 right-6 z-[2000] font-sans" data-html2pdf-ignore="true">
+        <button id="btnChatToggle" class="h-14 w-14 rounded-full bg-gradient-to-tr from-emerald-600 to-amber-500 text-white text-2xl flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all cursor-pointer" title="Toggle Climate AI Chat">
+            💬
+        </button>
+        <div id="chatWindow" class="hidden absolute bottom-20 right-0 w-80 sm:w-96 h-[440px] bg-white dark:bg-[#0d140a]/95 backdrop-blur-md border border-stone-200 dark:border-emerald-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/5 dark:ring-white/10 transition-colors duration-300">
+            <div class="p-4 bg-stone-100 dark:bg-[#121c0e] border-b border-stone-200 dark:border-emerald-900 flex justify-between items-center transition-colors duration-300">
+                <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">EcoChat AI Engine</h4>
+                </div>
+                <button id="btnChatClose" class="text-stone-400 hover:text-stone-600 dark:hover:text-white text-xs font-bold cursor-pointer transition-colors duration-300">✕</button>
+            </div>
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs flex flex-col">
+                <div class="bg-stone-100 dark:bg-[#121c0e] border border-stone-200 dark:border-emerald-900/60 text-stone-700 dark:text-emerald-200 rounded-xl p-3 max-w-[85%] self-start transition-colors duration-300 shadow-sm">
+                    Welcome to the planetary diagnostic matrix. Ask me anything about regional vulnerabilities, mitigation paths, or climate model parameters.
+                </div>
+            </div>
+            <form id="chatForm" class="p-3 bg-stone-50 dark:bg-[#121c0e]/50 border-t border-stone-200 dark:border-emerald-900 flex gap-2 transition-colors duration-300">
+                <input type="text" id="chatInput" placeholder="Ask an environmental question..." class="flex-1 bg-white dark:bg-[#121c0e] border border-stone-300 dark:border-emerald-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors duration-300 shadow-sm" required autocomplete="off" />
+                <button type="submit" class="bg-gradient-to-r from-emerald-600 to-amber-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let activeOverlay = null;
+        let chartInstance = null;
+        let baseTileLayer = null;
+        let hasSeenOnboarding = false;
+        let timelapsePlayInterval = null;
+        let simulationInFlight = false;
+        let lastSimContext = null; // { lat, lon, geojsonFeature, resolvedFeature, pathway } from the last full backend run
+
+        const FEATURE_COLOR_MATRIX = {
+            glaciers: '#67e8f9',
+            forests: '#10b981',
+            ocean_levels: '#3b82f6',
+            wildfires: '#f97316',
+            desertification: '#eab308'
+        };
+        const FEATURE_RADIUS_SCALE = { glaciers: 1500000, forests: 1800000, ocean_levels: 2200000, wildfires: 1600000, desertification: 2000000 };
+        // Glaciers and forests shrink over time (less ice / less canopy); the rest expand over time.
+        const DECLINING_FEATURES = ['glaciers', 'forests'];
+
+        function switchView(viewId) {
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('visualizationView').classList.add('hidden');
+            document.getElementById('predictionView').classList.add('hidden');
+            
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const navControls = document.getElementById('navControls');
+            if (viewId === 'homeView') {
+                navControls.classList.add('hidden');
+            } else {
+                navControls.classList.remove('hidden');
+                navControls.classList.add('flex');
+            }
+
+            if (viewId === 'visualizationView' && map) {
+                setTimeout(() => {
+                    map.invalidateSize();
+                }, 100);
+            }
+
+            if (viewId === 'visualizationView' && !hasSeenOnboarding) {
+                document.getElementById('onboardingTip').classList.remove('hidden');
+                hasSeenOnboarding = true;
+            }
+        }
+
+        function initGlobalMap() {
+            map = L.map('map', {
+                center: [20.0, 0.0],
+                zoom: 2,
+                minZoom: 1.5,
+                maxZoom: 12,
+                zoomControl: true
+            });
+            setMapTiles();
+        }
+
+        function setMapTiles() {
+            if (baseTileLayer) map.removeLayer(baseTileLayer);
+            
+            const isDark = document.documentElement.classList.contains('dark');
+            const tileUrl = isDark 
+                ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+                : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+            
+            baseTileLayer = L.tileLayer(tileUrl, {
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+            }).addTo(map);
+        }
+
+        function updateSensorStatus(msg) {
+            document.getElementById('sensorMarquee').innerText = `⚡ STATUS: ${msg}`;
+        }
+
+        function changeFontSize(size, btnElement) {
+            document.documentElement.style.fontSize = size;
+            document.querySelectorAll('.font-btn').forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'text-emerald-600', 'dark:text-emerald-400');
+                btn.classList.add('border-transparent', 'text-stone-600', 'dark:text-stone-400');
+            });
+            btnElement.classList.remove('border-transparent', 'text-stone-600', 'dark:text-stone-400');
+            btnElement.classList.add('border-emerald-600', 'text-emerald-600', 'dark:text-emerald-400');
+            updateSensorStatus(`FONT_SCALE_SET_${size.toUpperCase()}`);
+        }
+
+        function syncOutput(text, type='viz') {
+            if (type === 'viz') {
+                document.getElementById('vizOutputContent').innerText = text;
+            } else {
+                document.getElementById('predOutputContent').innerText = text;
+            }
+        }
+
+        function setHotspot(name) {
+            document.getElementById('locationInput').value = name;
+            runAutoSimulation();
+        }
+
+        function syncUrlState(location, feature, year, pathway) {
+            const params = new URLSearchParams({ location, feature, year, pathway });
+            history.replaceState(null, '', `?${params.toString()}`);
+        }
+
+        // Glaciers/forests start fully present and fade lighter as they're lost over time;
+        // ocean/wildfire/desertification start faint and grow more opaque as they spread.
+        function computeSeverityOpacity(activeFeature, finalImpact) {
+            if (DECLINING_FEATURES.includes(activeFeature)) {
+                return Math.max(0.08, 0.9 - (finalImpact * 0.65));
+            }
+            return Math.min(0.9, 0.25 + (finalImpact * 0.65));
+        }
+
+        function renderMapEcosystemOverlay(geojsonFeature, lat, lon, activeFeature, finalImpact) {
+            if (activeOverlay) map.removeLayer(activeOverlay);
+
+            let hexColor = FEATURE_COLOR_MATRIX[activeFeature] || '#ef4444';
+            let severityOpacity = computeSeverityOpacity(activeFeature, finalImpact);
+
+            if (geojsonFeature && (geojsonFeature.type === 'Polygon' || geojsonFeature.type === 'MultiPolygon')) {
+                activeOverlay = L.geoJSON(geojsonFeature, {
+                    style: { color: hexColor, fillColor: hexColor, fillOpacity: severityOpacity, weight: 2, opacity: 0.8 }
+                }).addTo(map);
+                map.fitBounds(activeOverlay.getBounds(), { padding: [50, 50], animate: true, duration: 1.5 });
+            } else {
+                let baseRadius = FEATURE_RADIUS_SCALE[activeFeature] || 1500000;
+                let calculatedRadius = DECLINING_FEATURES.includes(activeFeature)
+                    ? baseRadius * (1 - Math.min(0.6, finalImpact * 0.6))
+                    : baseRadius * (1 + finalImpact * 0.6);
+
+                activeOverlay = L.circle([lat, lon], {
+                    color: hexColor, fillColor: hexColor, fillOpacity: severityOpacity, weight: 2, opacity: 0.8, radius: calculatedRadius
+                }).addTo(map);
+                map.flyTo([lat, lon], 3.5, { animate: true, duration: 1.8 });
+            }
+        }
+
+        // Lightweight, no-network update used during fast timelapse playback: restyles the
+        // existing overlay in place (color/opacity/radius) instead of recreating it and
+        // re-centering the map every frame, which is what makes playback smooth.
+        function updateOverlaySeverity(activeFeature, finalImpact) {
+            if (!activeOverlay) return;
+            let hexColor = FEATURE_COLOR_MATRIX[activeFeature] || '#ef4444';
+            let severityOpacity = computeSeverityOpacity(activeFeature, finalImpact);
+            activeOverlay.setStyle({ color: hexColor, fillColor: hexColor, fillOpacity: severityOpacity });
+
+            if (activeOverlay.setRadius) {
+                let baseRadius = FEATURE_RADIUS_SCALE[activeFeature] || 1500000;
+                let calculatedRadius = DECLINING_FEATURES.includes(activeFeature)
+                    ? baseRadius * (1 - Math.min(0.6, finalImpact * 0.6))
+                    : baseRadius * (1 + finalImpact * 0.6);
+                activeOverlay.setRadius(calculatedRadius);
+            }
+        }
+
+        function animateMetricValue(elId, endValue, decimals, suffix, instant = false) {
+            const el = document.getElementById(elId);
+            if (instant) {
+                el.innerText = `${endValue.toFixed(decimals)}${suffix}`;
+                return;
+            }
+            const startValue = parseFloat(el.innerText.replace(/[^0-9.\-]/g, '')) || 0;
+            const duration = 600;
+            const startTime = performance.now();
+
+            function frame(now) {
+                const elapsed = Math.min(1, (now - startTime) / duration);
+                const eased = 1 - Math.pow(1 - elapsed, 3);
+                const current = startValue + (endValue - startValue) * eased;
+                el.innerText = `${current.toFixed(decimals)}${suffix}`;
+                if (elapsed < 1) requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function runDynamicHUDCalculators(activeFeature, ratio, pathway, instant = false) {
+            let pathMod = (pathway === 'aggressive_mitigation') ? 0.35 : 1.15;
+            let threatShift = parseFloat((ratio * 100 * pathMod).toFixed(1));
+            let varianceVal = parseFloat((ratio * 2.1 * pathMod).toFixed(2));
+            let carbonPpm = Math.round(420 + (ratio * 290 * pathMod));
+            let ecosystemIdx = parseFloat(Math.max(0.05, 1.0 - (ratio * 0.75 * pathMod)).toFixed(2));
+
+            animateMetricValue('metricImpact', threatShift, 1, '%', instant);
+            animateMetricValue('metricSea', varianceVal, 2, 'm', instant);
+            animateMetricValue('metricCarbon', carbonPpm, 0, ' ppm', instant);
+            animateMetricValue('metricEco', ecosystemIdx, 2, '', instant);
+        }
+
+        async function runAutoSimulation() {
+            if (simulationInFlight) return;
+            simulationInFlight = true;
+
+            const inputLocation = document.getElementById('locationInput').value;
+            const requestedFeature = document.getElementById('featureSelect').value;
+            const year = document.getElementById('dateSelect').value;
+            const pathway = document.getElementById('pathwaySelect').value;
+
+            const banner = document.getElementById('mismatchBanner');
+            banner.classList.add('hidden');
+
+            document.getElementById('lblLocation').innerText = inputLocation;
+            document.getElementById('lblFeature').innerText = requestedFeature.toUpperCase();
+            document.getElementById('lblDate').innerText = year;
+            document.getElementById('lblPathway').innerText = pathway.toUpperCase().replace('_', ' ');
+
+            syncUrlState(inputLocation, requestedFeature, year, pathway);
+
+            syncOutput(`Running geographical parsing checks for "${inputLocation}"...`, 'viz');
+            updateSensorStatus("VALIDATING_ECOSYSTEM_CONTEXT");
+            document.getElementById('animationBadge').classList.remove('hidden');
+
+            try {
+                const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(inputLocation)}&limit=1&polygon_geojson=1`);
+                const geoData = await geoRes.json();
+
+                if (geoData.length === 0) {
+                    syncOutput(`Geocoding Fault: Location "${inputLocation}" could not be matched inside spatial vector indices.`, 'viz');
+                    document.getElementById('animationBadge').classList.add('hidden');
+                    updateSensorStatus("GEOLOCATE_FAILED");
+                    simulationInFlight = false;
+                    return;
+                }
+
+                const lat = parseFloat(geoData[0].lat);
+                const lon = parseFloat(geoData[0].lon);
+                let geojsonFeature = geoData[0].geojson;
+
+                const lowerInput = inputLocation.toLowerCase().trim();
+                const lowerDisplay = (geoData[0].display_name || "").toLowerCase();
+                const isContinentType = geoData[0].type === 'continent' || (geoData[0].class === 'place' && geoData[0].type === 'continent');
+
+                let continentKey = null;
+                if (lowerInput.includes('africa') || lowerDisplay.includes('afri')) continentKey = 'africa';
+                else if (lowerInput.includes('asia') || lowerDisplay.includes('asi')) continentKey = 'asia';
+                else if (lowerInput.includes('europe') || lowerDisplay.includes('euro')) continentKey = 'europe';
+                else if (lowerInput.includes('north america') || lowerDisplay.includes('north am')) continentKey = 'north america';
+                else if (lowerInput.includes('south america') || lowerDisplay.includes('south am')) continentKey = 'south america';
+                else if (lowerInput.includes('antarctica') || lowerDisplay.includes('antar')) continentKey = 'antarctica';
+                else if (lowerInput.includes('oceania') || lowerDisplay.includes('ocean') || lowerInput.includes('australia')) continentKey = 'oceania';
+
+                if (isContinentType || continentKey) {
+                    updateSensorStatus("STREAMING_CONTINENT_VECTOR");
+                    try {
+                        const contRes = await fetch('https://raw.githubusercontent.com/datasets/geo-continents/master/data/continent.geojson');
+                        if (contRes.ok) {
+                            const contData = await contRes.json();
+                            if (contData && contData.features) {
+                                const foundFeature = contData.features.find(f => {
+                                    const fCont = (f.properties.continent || f.properties.CONTINENT || f.properties.name || '').toLowerCase();
+                                    return fCont === continentKey || fCont.includes(continentKey) || continentKey.includes(fCont);
+                                });
+                                if (foundFeature) geojsonFeature = foundFeature.geometry;
+                            }
+                        }
+                    } catch (e) { console.error("Vector fallback.", e); }
+                }
+                
+                setTimeout(async () => {
+                    try {
+                        const response = await fetch('/api/timelapse', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ location: inputLocation, feature: requestedFeature, year: year, pathway: pathway })
+                        });
+                        const resData = await response.json();
+
+                        let timelineRatio = (year - 2026) / (2100 - 2026);
+                        let pathModifier = (pathway === 'aggressive_mitigation') ? 0.25 : 1.0;
+                        let netImpact = timelineRatio * pathModifier;
+                        let resolvedFeature = resData.resolved_feature;
+                        
+                        if (resData.context_mismatch) {
+                            document.getElementById('mismatchText').innerText = resData.mismatch_message;
+                            banner.classList.remove('hidden');
+                            document.getElementById('lblFeature').innerText = `${resolvedFeature.toUpperCase()} (ADAPTED)`;
+                        }
+
+                        renderMapEcosystemOverlay(geojsonFeature, lat, lon, resolvedFeature, netImpact);
+                        runDynamicHUDCalculators(resolvedFeature, timelineRatio, pathway);
+                        syncOutput(resData.output, 'viz');
+                        updateFutureChart(resolvedFeature, year, pathway);
+
+                        lastSimContext = { lat, lon, geojsonFeature, resolvedFeature, pathway };
+
+                    } catch (err) {
+                        syncOutput("System Exception: Communication drop during backend validation parsing.", 'viz');
+                    }
+                    document.getElementById('animationBadge').classList.add('hidden');
+                    simulationInFlight = false;
+                }, 800);
+
+            } catch (err) {
+                syncOutput("Network Fault: Could not clear geographical validation routines.", 'viz');
+                document.getElementById('animationBadge').classList.add('hidden');
+                simulationInFlight = false;
+            }
+        }
+
+        const autoInputs = ['featureSelect', 'dateSelect', 'pathwaySelect'];
+        autoInputs.forEach(id => document.getElementById(id).addEventListener('change', runAutoSimulation));
+        document.getElementById('locationInput').addEventListener('change', runAutoSimulation);
+
+        document.getElementById('timelapseForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            runAutoSimulation();
+        });
+
+        // Updates the map, HUD, and chart for a given year using the cached simulation
+        // context only — no network calls. This is what makes playback fast and smooth.
+        function applyLocalFrame(year) {
+            if (!lastSimContext) return;
+            const { resolvedFeature, pathway } = lastSimContext;
+
+            let timelineRatio = (year - 2026) / (2100 - 2026);
+            let pathModifier = (pathway === 'aggressive_mitigation') ? 0.25 : 1.0;
+            let netImpact = timelineRatio * pathModifier;
+
+            document.getElementById('lblDate').innerText = year;
+            updateOverlaySeverity(resolvedFeature, netImpact);
+            runDynamicHUDCalculators(resolvedFeature, timelineRatio, pathway, true);
+            updateFutureChart(resolvedFeature, year, pathway, false);
+        }
+
+        async function toggleTimelapsePlayback() {
+            const btn = document.getElementById('btnPlayTimelapse');
+            const slider = document.getElementById('dateSelect');
+            const lockedInputs = ['locationInput', 'featureSelect', 'pathwaySelect'];
+
+            if (timelapsePlayInterval) {
+                clearInterval(timelapsePlayInterval);
+                timelapsePlayInterval = null;
+                btn.innerText = '▶️';
+                slider.disabled = false;
+                lockedInputs.forEach(id => document.getElementById(id).disabled = false);
+                runAutoSimulation(); // one accurate backend refresh for the year we landed on
+                return;
+            }
+
+            if (!lastSimContext) {
+                await runAutoSimulation();
+            }
+            if (!lastSimContext) return; // geocoding/backend failed — nothing to animate yet
+
+            if (parseInt(slider.value, 10) >= 2100) {
+                slider.value = 2026;
+                document.getElementById('yearDisplay').innerText = '2026';
+            }
+
+            btn.innerText = '⏸️';
+            slider.disabled = true;
+            lockedInputs.forEach(id => document.getElementById(id).disabled = true);
+            updateSensorStatus("TIMELAPSE_PLAYBACK_ACTIVE");
+
+            timelapsePlayInterval = setInterval(() => {
+                const nextYear = parseInt(slider.value, 10) + 2;
+                if (nextYear > 2100) {
+                    toggleTimelapsePlayback();
+                    return;
+                }
+                slider.value = nextYear;
+                document.getElementById('yearDisplay').innerText = nextYear;
+                applyLocalFrame(nextYear);
+            }, 70);
+        }
+
+        document.getElementById('advisorForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const crisis = document.getElementById('crisisSelect').value;
+            syncOutput("Fetching contextual mitigation blueprints...", 'pred');
+            try {
+                const response = await fetch('/api/advisor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ crisis: crisis })
+                });
+                const data = await response.json();
+                syncOutput(data.output, 'pred');
+            } catch (err) {
+                syncOutput("Advisory Link Loss: Could not fetch resource planning profiles.", 'pred');
+            }
+        });
+
+        const wmoConditionMap = {
+            0: 'Clear Sky', 1: 'Mostly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+            45: 'Fog', 48: 'Icy Fog',
+            51: 'Light Drizzle', 53: 'Drizzle', 55: 'Dense Drizzle',
+            61: 'Light Rain', 63: 'Rain', 65: 'Heavy Rain',
+            71: 'Light Snow', 73: 'Snow', 75: 'Heavy Snow', 77: 'Snow Grains',
+            80: 'Light Showers', 81: 'Showers', 82: 'Violent Showers',
+            95: 'Thunderstorm', 96: 'Thunderstorm + Hail', 99: 'Severe Thunderstorm'
+        };
+
+        document.getElementById('btnFetchLive').addEventListener('click', async () => {
+            const display = document.getElementById('liveDataDisplay');
+            display.classList.remove('hidden');
+            const center = map.getCenter();
+            const lat = center.lat.toFixed(4);
+            const lon = center.lng.toFixed(4);
+
+            document.getElementById('liveLat').innerText = lat;
+            document.getElementById('liveLon').innerText = lon;
+            document.getElementById('liveTemp').innerText = "Syncing...";
+            document.getElementById('liveWind').innerText = "--";
+            document.getElementById('liveCondition').innerText = "Syncing...";
+
+            try {
+                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+                const out = await res.json();
+                if(out.current_weather) {
+                    document.getElementById('liveTemp').innerText = out.current_weather.temperature;
+                    document.getElementById('liveWind').innerText = out.current_weather.windspeed;
+                    const code = out.current_weather.weathercode;
+                    document.getElementById('liveCondition').innerText = wmoConditionMap[code] || `Code ${code}`;
+                }
+            } catch (e) {
+                document.getElementById('liveTemp').innerText = "Off";
+                document.getElementById('liveWind').innerText = "Off";
+                document.getElementById('liveCondition').innerText = "Off";
+            }
+        });
+
+        document.getElementById('btnDownloadPDF').addEventListener('click', () => {
+            const targetedElement = document.getElementById('dashboardPrintArea');
+            const structureOptions = {
+                margin:       0.2,
+                filename:     'Planetary_Climate_Mitigation_Matrix.pdf',
+                image:        { type: 'jpeg', quality: 0.99 },
+                html2canvas:  { scale: 2, backgroundColor: document.documentElement.classList.contains('dark') ? '#090d07' : '#f4f7f2', useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+            html2pdf().set(structureOptions).from(targetedElement).save();
+        });
+
+        function computeTrendSeries(feature, modifier) {
+            let datasetValues = [100, Math.round(100 - (18*modifier)), Math.round(100 - (35*modifier)), Math.round(100 - (60*modifier))];
+            if (['ocean_levels', 'wildfires', 'desertification'].includes(feature)) {
+                datasetValues = [10, Math.round(10 + (25*modifier)), Math.round(10 + (55*modifier)), Math.round(10 + (85*modifier))];
+            }
+            return datasetValues;
+        }
+
+        function updateFutureChart(feature, targetYear, pathway, animate = true) {
+            const yearMarks = [2026, 2040, 2070, 2100];
+            const bauValues = computeTrendSeries(feature, 1.0);
+            const parisValues = computeTrendSeries(feature, 0.35);
+            const isDark = document.documentElement.classList.contains('dark');
+            const isParisActive = pathway === 'aggressive_mitigation';
+
+            const activeValues = isParisActive ? parisValues : bauValues;
+            const referenceValues = isParisActive ? bauValues : parisValues;
+            const activeLabel = isParisActive ? 'Paris Accord' : 'B.A.U.';
+            const referenceLabel = isParisActive ? 'B.A.U.' : 'Paris Accord';
+
+            let nearestIdx = 0, nearestDist = Infinity;
+            yearMarks.forEach((yr, i) => {
+                const d = Math.abs(yr - parseInt(targetYear, 10));
+                if (d < nearestDist) { nearestDist = d; nearestIdx = i; }
+            });
+            const activePointRadius = yearMarks.map((_, i) => i === nearestIdx ? 8 : 3);
+            const activePointColor = yearMarks.map((_, i) => i === nearestIdx ? '#d97706' : '#10b981');
+            const referenceBorderColor = isDark ? 'rgba(168, 162, 158, 0.55)' : 'rgba(120, 113, 108, 0.55)';
+            const referencePointColor = isDark ? 'rgba(168,162,158,0.6)' : 'rgba(120,113,108,0.6)';
+            const tickColor = isDark ? '#787878' : '#3b4d32';
+            const gridColor = isDark ? 'rgba(35, 51, 27, 0.3)' : 'rgba(212, 212, 212, 0.5)';
+            const legendColor = isDark ? '#a3a3a3' : '#3b4d32';
+
+            if (chartInstance) {
+                // Fast path: restyle the existing chart instance instead of destroying and
+                // rebuilding it — this is what keeps timelapse playback smooth frame-to-frame.
+                const ds = chartInstance.data.datasets;
+                ds[0].label = `${feature.toUpperCase()} — ${activeLabel} (Active)`;
+                ds[0].data = activeValues;
+                ds[0].pointRadius = activePointRadius;
+                ds[0].pointBackgroundColor = activePointColor;
+                ds[1].label = `${feature.toUpperCase()} — ${referenceLabel} (Reference)`;
+                ds[1].data = referenceValues;
+                ds[1].borderColor = referenceBorderColor;
+                ds[1].pointBackgroundColor = referencePointColor;
+
+                chartInstance.options.plugins.legend.labels.color = legendColor;
+                chartInstance.options.scales.x.grid.color = gridColor;
+                chartInstance.options.scales.x.ticks.color = tickColor;
+                chartInstance.options.scales.y.grid.color = gridColor;
+                chartInstance.options.scales.y.ticks.color = tickColor;
+
+                chartInstance.update(animate ? undefined : 'none');
+                return;
+            }
+
+            const ctxChart = document.getElementById('trendChart').getContext('2d');
+            chartInstance = new Chart(ctxChart, {
+                type: 'line',
+                data: {
+                    labels: ['2026', '2040', '2070', '2100'],
+                    datasets: [
+                        {
+                            label: `${feature.toUpperCase()} — ${activeLabel} (Active)`,
+                            data: activeValues,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: activePointColor,
+                            pointRadius: activePointRadius,
+                            fill: true, tension: 0.2
+                        },
+                        {
+                            label: `${feature.toUpperCase()} — ${referenceLabel} (Reference)`,
+                            data: referenceValues,
+                            borderColor: referenceBorderColor,
+                            backgroundColor: 'transparent',
+                            borderWidth: 1.5,
+                            borderDash: [4, 4],
+                            pointBackgroundColor: referencePointColor,
+                            pointRadius: 2,
+                            fill: false, tension: 0.2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: legendColor, font: { size: 9 } } } },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 9 } } },
+                        y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGlobalMap();
+            updateFutureChart('glaciers', 2100, 'business_as_usual');
+
+            document.getElementById('btnPlayTimelapse').addEventListener('click', toggleTimelapsePlayback);
+
+            document.getElementById('btnDismissOnboarding').addEventListener('click', () => {
+                document.getElementById('onboardingTip').classList.add('hidden');
+            });
+
+            document.getElementById('btnCopyLink').addEventListener('click', async () => {
+                const btn = document.getElementById('btnCopyLink');
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    const originalText = btn.innerText;
+                    btn.innerText = '✅ Copied';
+                    setTimeout(() => { btn.innerText = originalText; }, 1800);
+                } catch (e) {
+                    updateSensorStatus("CLIPBOARD_ACCESS_DENIED");
+                }
+            });
+
+            // Restore a shared scenario from the URL query string, if one was provided.
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('location')) {
+                document.getElementById('locationInput').value = urlParams.get('location');
+                if (urlParams.has('feature')) document.getElementById('featureSelect').value = urlParams.get('feature');
+                if (urlParams.has('pathway')) document.getElementById('pathwaySelect').value = urlParams.get('pathway');
+                if (urlParams.has('year')) {
+                    document.getElementById('dateSelect').value = urlParams.get('year');
+                    document.getElementById('yearDisplay').innerText = urlParams.get('year');
+                }
+                switchView('visualizationView');
+                runAutoSimulation();
+            }
+
+            const settingsToggleBtn = document.getElementById('btnSettingsToggle');
+            const settingsCloseBtn = document.getElementById('btnSettingsClose');
+            const settingsModal = document.getElementById('settingsModal');
+            
+            settingsToggleBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+            settingsCloseBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+            const switchTrack = document.getElementById('switchTrack');
+            const switchThumb = document.getElementById('switchThumb');
+            const settingsThemeText = document.getElementById('settingsThemeText');
+
+            function applyThemeState(isDark) {
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    switchThumb.classList.remove('translate-x-0');
+                    switchThumb.classList.add('translate-x-5');
+                    switchThumb.innerText = '🌙';
+                    settingsThemeText.innerText = 'Moss Obsidian';
+                    updateSensorStatus("THEME_DARK_ACTIVE");
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    switchThumb.classList.remove('translate-x-5');
+                    switchThumb.classList.add('translate-x-0');
+                    switchThumb.innerText = '☀️';
+                    settingsThemeText.innerText = 'Linen Meadow Canvas';
+                    updateSensorStatus("THEME_LIGHT_ACTIVE");
+                }
+                setMapTiles();
+                const activeFeatureText = document.getElementById('lblFeature').innerText.toLowerCase().replace(' (adapted)', '');
+                const activePathwayText = document.getElementById('lblPathway').innerText.toLowerCase().replace(' ', '_');
+                updateFutureChart(activeFeatureText || 'glaciers', 2100, activePathwayText || 'business_as_usual');
+            }
+
+            switchTrack.addEventListener('click', () => {
+                const willBeDark = !document.documentElement.classList.contains('dark');
+                applyThemeState(willBeDark);
+            });
+
+            applyThemeState(document.documentElement.classList.contains('dark'));
+
+            const chatToggleBtn = document.getElementById('btnChatToggle');
+            const chatCloseBtn = document.getElementById('btnChatClose');
+            const chatWindow = document.getElementById('chatWindow');
+            const chatForm = document.getElementById('chatForm');
+            const chatInput = document.getElementById('chatInput');
+            const chatMessages = document.getElementById('chatMessages');
+
+            chatToggleBtn.addEventListener('click', () => {
+                chatWindow.classList.toggle('hidden');
+                if (!chatWindow.classList.contains('hidden')) chatInput.focus();
+            });
+            chatCloseBtn.addEventListener('click', () => chatWindow.classList.add('hidden'));
+
+            chatForm.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const text = chatInput.value.trim();
+                if(!text) return;
+                chatInput.value = '';
+
+                const userBubble = document.createElement('div');
+                userBubble.className = "bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300 rounded-xl p-3 max-w-[85%] ml-auto self-end text-right shadow-sm text-xs transition-colors duration-200";
+                userBubble.innerText = text;
+                chatMessages.appendChild(userBubble);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                const loader = document.createElement('div');
+                loader.id = "chatBubbleLoader";
+                loader.className = "bg-stone-100 border border-stone-200 text-stone-500 dark:bg-[#121c0e] dark:border-emerald-900 dark:text-emerald-400 rounded-xl p-3 max-w-[85%] self-start animate-pulse font-mono text-[11px] shadow-sm transition-colors duration-200";
+                loader.innerText = "Querying environment vectors...";
+                chatMessages.appendChild(loader);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                try {
+                    const activeContext = {
+                        location: document.getElementById('locationInput')?.value || null,
+                        feature: document.getElementById('featureSelect')?.value || null,
+                        year: document.getElementById('dateSelect')?.value || null,
+                        pathway: document.getElementById('pathwaySelect')?.value || null
+                    };
+                    const res = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text, context: activeContext })
+                    });
+                    const resData = await res.json();
+                    document.getElementById('chatBubbleLoader')?.remove();
+
+                    const aiBubble = document.createElement('div');
+                    aiBubble.className = "bg-stone-100 border border-stone-200 text-stone-800 dark:bg-[#121c0e] dark:border-emerald-900 dark:text-emerald-200 rounded-xl p-3 max-w-[85%] self-start whitespace-pre-wrap shadow-sm text-xs transition-colors duration-200";
+                    aiBubble.innerText = resData.output || "No telemetry text returned.";
+                    chatMessages.appendChild(aiBubble);
+                } catch(e) {
+                    document.getElementById('chatBubbleLoader')?.remove();
+                    const errorBubble = document.createElement('div');
+                    errorBubble.className = "bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400 rounded-xl p-3 max-w-[85%] self-start shadow-sm text-xs";
+                    errorBubble.innerText = "Connection lost during verification check streams.";
+                    chatMessages.appendChild(errorBubble);
+                }
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            });
+        });
+    </script>
+</body>
+</html>
